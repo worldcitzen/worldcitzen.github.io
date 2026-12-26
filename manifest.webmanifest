@@ -1,0 +1,20 @@
+{
+  "name": "World Citizen",
+  "short_name": "World Citizen",
+  "description": "Um mundo 3D de 2000 a 2009 com milhares de cidades, moradores com vontade própria e missões novas todo dia.",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./jogar.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0c1440",
+  "theme_color": "#16204a",
+  "categories": ["games", "entertainment", "simulation"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
