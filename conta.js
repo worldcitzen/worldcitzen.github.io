@@ -44,7 +44,8 @@ const css = `
 .wcc p{margin:0}.wcc .d{font-size:13.5px;color:#4a5478}.wcc .d a{color:#1f5ad0}
 @media(prefers-reduced-motion:no-preference){.wcc{animation:wcc .22s ease-out}@keyframes wcc{from{transform:translateY(12px) scale(.98);opacity:0}}}`;
 
-const fecha = () => { if (cx) { cx.remove(); cx = null; removeEventListener('keydown', esc, true); bt && bt.isConnected && bt.focus(); } };
+let trava = () => false;
+const fecha = () => { if (trava()) return; if (cx) { cx.remove(); cx = null; removeEventListener('keydown', esc, true); bt && bt.isConnected && bt.focus(); } };
 const esc = e => { if (cx && e.key === 'Escape') { e.stopPropagation(); fecha(); } else if (cx) e.stopPropagation(); };
 const janela = (tit, ...f) => {
   if (cx) cx.remove(); else addEventListener('keydown', esc, true);
@@ -109,9 +110,9 @@ const abre = () => eu ? telaConta() : telaEntrar();
 const cha0 = chama; /* quem acabou de entrar pergunta de novo se é o dono do blog */
 addEventListener('conta', async () => { if (eu && eu.dono === undefined && API) { const e = eu; e.dono = false; try { const r = await cha0('eu'); if (eu === e) { e.dono = !!r.dono; dispatchEvent(new Event('conta')); } } catch (x) {} } });
 (async () => {
-  if (!window.isSecureContext || !crypto.subtle) return sem();
+  if (!window.isSecureContext || !crypto.subtle || window.CONTA_FALHOU) return sem();
   for (const u of [window.CONTAS_WEB, 'api/conta', 'conta.php'].filter(Boolean)) try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'ping=1', { credentials: 'same-origin' }); if (r.ok && (await r.json()).contas) { API = u; break; } } catch (e) {}
-  if (!API) return sem();
+  if (!API) return local();
   document.head.append($('style', {}, css));
   try { const r = await chama('eu'); eu = r.usuario ? r : null; } catch (e) {}
   document.documentElement.classList.add('conta-tem');
@@ -124,4 +125,36 @@ addEventListener('conta', async () => { if (eu && eu.dono === undefined && API) 
   setInterval(() => { if (eu && !document.hidden && Date.now() - tm > 60000) { tm = Date.now(); envia().catch(e => { if (e.status === 401) { eu = null; pinta(); } }); } }, 5000);
   document.addEventListener('visibilitychange', () => { if (document.hidden && eu) envia().catch(() => 0); });
 })();
+/* ---------- sem servidor de contas: a conta fica neste aparelho e é obrigatória para jogar ---------- */
+function local() {
+  if (!NOJOGO) return sem();
+  const le = () => { try { return JSON.parse(localStorage.getItem('wcl-contas')) || {}; } catch (e) { return {}; } }, poe = c => localStorage.setItem('wcl-contas', JSON.stringify(c));
+  const ligar = document.getElementById('ligar'); let preso = false;
+  document.head.append($('style', {}, css + '.wcc-preso .x{display:none}'));
+  trava = () => preso;
+  const tela = f => { f(); if (preso) cx.classList.add('wcc-preso'); };
+  const aviso = 'A conta e o progresso ficam guardados neste aparelho, neste navegador.';
+  /* entra: se o progresso que está no aparelho é de outra conta, recarrega para trocar */
+  const entra = u => { const dono = localStorage.getItem('wcl-dono'); localStorage.setItem('wcl-ativa', u); if (dono && dono !== u) { localStorage.setItem('wcl-pendente', u); location.reload(); return; } localStorage.setItem('wcl-dono', u); pronto(u); };
+  const pronto = u => { eu = { usuario: u }; preso = false; ligar.disabled = false; fecha(); if (bt) bt.textContent = 'Olá, ' + u; };
+  const nomes = () => { const [l, i] = campo('Nome de usuário', { type: 'text', autocomplete: 'username', autocapitalize: 'none', spellcheck: false, pattern: '[A-Za-z0-9_.]{3,20}', title: 'O nome tem de 3 a 20 letras, números, ponto ou _', maxLength: 20 }); return [l, i, () => i.value.trim().toLowerCase()]; };
+  const senha = (t, a) => campo(t, { type: 'password', autocomplete: a, maxLength: 200 });
+  const nova = (s, s2, u) => { const f = confere(s.value, u, ''); if (f) throw new Error(f); if (s.value !== s2.value) throw new Error('As duas senhas estão diferentes.'); };
+  const guardaConta = async (c, u, s) => { const sal = novo(16), rsal = novo(16), cod = recu(); c[u] = { sal, chave: await chave(s, sal), rsal, rec: await chave(limpaR(cod), rsal) }; poe(c); return cod; };
+  const codigo = (cod, u) => { preso = false; janela('Guarde este código', $('div', { className: 'c' }, $('p', {}, 'É o único jeito de voltar se você esquecer a senha:'), $('p', { className: 'k' }, cod), $('button', { className: 'p', type: 'button', on: { click: () => entra(u) } }, 'Já guardei, vamos jogar'))); cx.classList.add('wcc-preso'); preso = true; };
+  const criar = () => tela(() => { const [l1, i, u] = nomes(), [l2, s] = senha('Senha (8 ou mais)', 'new-password'), [l3, s2] = senha('Repita a senha', 'new-password');
+    form('Criar conta para jogar', 'Criar conta', [$('p', { className: 'd' }, aviso), l1, l2, l3, ver(s, s2)], async () => { const c = le(); if (c[u()]) throw new Error('Esse nome já existe neste aparelho.'); nova(s, s2, u()); codigo(await guardaConta(c, u(), s.value), u()); }, liga('Já tenho conta', entrar)); });
+  const entrar = () => tela(() => { const [l1, i, u] = nomes(), [l2, s] = senha('Senha', 'current-password');
+    form('Entrar para jogar', 'Entrar', [l1, l2, ver(s)], async () => { const a = le()[u()]; if (!a || a.chave !== await chave(s.value, a.sal)) throw new Error('Nome ou senha errados.'); entra(u()); }, liga('Criar uma conta', criar), liga('Esqueci a senha', esqueci)); });
+  const esqueci = () => tela(() => { const [l1, i, u] = nomes(), [l2, k] = campo('Código de recuperação', { type: 'text', autocomplete: 'off', autocapitalize: 'characters' }), [l3, s] = senha('Senha nova (8 ou mais)', 'new-password'), [l4, s2] = senha('Repita a senha', 'new-password');
+    form('Trocar a senha', 'Trocar', [l1, l2, l3, l4, ver(s, s2)], async () => { const c = le(), a = c[u()]; if (!a || a.rec !== await chave(limpaR(k.value), a.rsal)) throw new Error('Nome ou código errados.'); nova(s, s2, u()); codigo(await guardaConta(c, u(), s.value), u()); }, liga('Voltar', entrar)); });
+  const minha = () => janela('Olá, ' + eu.usuario + '!', $('div', { className: 'c' }, $('p', { className: 'd' }, aviso + ' Para levar a outro aparelho, use a cópia de segurança no celular do jogo, em Enviar.'),
+    $('button', { className: 'p', type: 'button', on: { click: fecha } }, 'Continuar'),
+    $('button', { className: 'q', type: 'button', on: { click: () => { localStorage.removeItem('wcl-ativa'); location.reload(); } } }, 'Sair da conta')));
+  bt = $('button', { className: 'wcc-b', type: 'button', id: 'conta', on: { click: () => eu ? minha() : entrar() } }, 'Entrar ou criar conta'); ligar.after($('br'), bt);
+  window.CONTA = { abre: () => eu ? minha() : entrar(), get eu() { return eu; } };
+  const ativa = localStorage.getItem('wcl-ativa');
+  if (ativa && le()[ativa]) return entra(ativa);
+  ligar.disabled = true; preso = true; Object.keys(le()).length ? entrar() : criar();
+}
 })();
