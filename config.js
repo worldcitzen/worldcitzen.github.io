@@ -17,5 +17,5 @@ window.FONTE_LIVRE = true;
 
 if (window.FONTE_LIVRE) document.documentElement.style.setProperty('--pix', '"Livre","Sinais",monospace');
 
-/* aviso de propriedade na abertura */
-{ const d = document.getElementById('dir'), p = () => { const e = document.getElementById('dir'); if (e) e.innerHTML = '© 2026 ' + String(window.DONO || 'World Citizen').replace(/[<>&]/g, '') + '. Todos os direitos reservados.' + (window.SITE ? '<br><a href="licenca.html">Direitos</a> · <a href="privacidade.html">Privacidade</a> · <a href="creditos.html">Créditos</a>' : ''); }; d ? p() : addEventListener('DOMContentLoaded', p); }
+/* sem linha de copyright na abertura */
+{ const p = () => { const e = document.getElementById('dir'); if (e) e.remove(); }; document.getElementById('dir') ? p() : addEventListener('DOMContentLoaded', p); }
