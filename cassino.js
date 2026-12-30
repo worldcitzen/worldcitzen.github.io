@@ -85,7 +85,8 @@ const enfeita=(G)=>{const m=materiais(),F=forja(),z0=-D/2,z1=D/2;
     const taca=TOR([[0,0],[.045,0],[.008,.012],[.007,.09],[.05,.14],[.055,.2],[.05,.2],[.044,.145],[0,.1]],18);for(let i=0;i<5;i++){const bx=x-.8+i*.36;F.p(m.vidro[3],taca,bx,.94,z+.08);if(i%2===0)F.p(m.fichas[i%3],C(.042,.032,.05,14),bx,1.09,z+.08);}
     for(const k of[-.7,0,.7]){F.p(m.cromo,TOR([[0,0],[.15,0],[.12,.03],[.028,.05],[.022,.46],[0,.46]],20),x+k,.02,z+.66).p(m.couro,TOR([[0,0],[.14,0],[.165,.04],[.12,.09],[0,.1]],24),x+k,.47,z+.66);}}
   /* o letreiro: moldura, lâmpadas com halo */
-  F.p(m.ouro,CX_(3.5,.07,.08,.025),0,3.0,z0+.2).p(m.ouro,CX_(3.5,.07,.08,.025),0,2.1,z0+.2).p(m.ouro,CX_(.07,.96,.08,.025),-1.74,2.55,z0+.2).p(m.ouro,CX_(.07,.96,.08,.025),1.74,2.55,z0+.2).p(m.placa,new T3.PlaneGeometry(3.4,.85),0,2.55,z0+.23);
+  F.p(m.ouro,CX_(3.5,.07,.08,.025),0,3.0,z0+.2).p(m.ouro,CX_(3.5,.07,.08,.025),0,2.1,z0+.2).p(m.ouro,CX_(.07,.96,.08,.025),-1.74,2.55,z0+.2).p(m.ouro,CX_(.07,.96,.08,.025),1.74,2.55,z0+.2).p(m.laca[2],CX_(3.4,.86,.05,.02),0,2.55,z0+.2);
+  /* 777 em relevo: borda de ouro grossa e miolo vermelho saltado */for(const x of[-.78,0,.78]){const s=new T3.Shape();[[-.27,.31],[.27,.31],[.27,.18],[.03,-.31],[-.19,-.31],[.04,.14],[-.13,.14],[-.13,.07],[-.27,.07]].forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));F.p(m.ouro,new T3.ExtrudeGeometry(s,{depth:.07,bevelEnabled:true,bevelSize:.045,bevelThickness:.035,bevelSegments:3}),x,2.55,z0+.25).p(m.laca[0],new T3.ExtrudeGeometry(s,{depth:.06,bevelEnabled:true,bevelSize:.006,bevelThickness:.03,bevelSegments:3}),x,2.55,z0+.32);}
   for(let i=0;i<22;i++){const x=-W/2+.3+i*(W-.6)/21;F.p(m.ouro,C(.05,.04,.05,12),x,3.1,z0+.28,1.5708).p(m.lamp,ES(.042,10,8),x,3.1,z0+.32);if(i%2===0)F.p(m.halo,new T3.PlaneGeometry(.45,.45),x,3.1,z0+.36);}
   F.fecha(G);};
 const salao=(G)=>{enfeita(G);const F=forja(),r=mesa(G,F,-1.9,.35,false);mesa(G,F,1.9,.35,true);F.fecha(G);return r;};
